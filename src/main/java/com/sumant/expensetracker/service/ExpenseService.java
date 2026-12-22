@@ -122,4 +122,9 @@ public class ExpenseService {
     private String csv(String s) {
         return s == null ? "\"\"" : "\"" + s.replace("\"", "\"\"") + "\"";
     }
+    
+    public ExpenseResponse getExpense(Integer id, Integer userId) {
+        return ExpenseResponse.from(findOwned(id, userId));
+    }
+    
 }
