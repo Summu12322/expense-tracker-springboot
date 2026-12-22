@@ -97,4 +97,12 @@ public class ExpenseController {
                 .contentType(MediaType.parseMediaType("text/csv; charset=UTF-8"))
                 .body(csv);
     }
+    
+    @GetMapping("/{id}")
+    public ExpenseResponse getOne(@PathVariable Integer id,
+                                  @AuthenticationPrincipal Integer userId) {
+        return expenseService.getExpense(id, userId);
+    }
+    
+    
 }
