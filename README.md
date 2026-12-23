@@ -2,7 +2,7 @@
 
 ## 📌 Project Overview
 
-Expense Tracker API is a secured RESTful backend built with Spring Boot. Users register and log in to receive a JWT, then use it to manage their own expenses. The API provides expense CRUD, search, spending analytics, budget tracking, monthly reports and CSV export, backed by a MySQL database.
+Expense Tracker API is a secured RESTful backend built with Spring Boot. Users register and log in to receive a JWT, then use it to manage their own expenses. The API provides expense CRUD, search, spending analytics, budget tracking, monthly reports and CSV export, backed by a MySQL database, with interactive Swagger documentation and unit tests.
 
 This project is a migration of my earlier console-based application, [Expense-Tracker-Java-MySQL](https://github.com/Summu12322/Expense-Tracker-Java-MySQL), from plain Java + JDBC to a layered Spring Boot architecture using Spring Data JPA and stateless JWT authentication.
 
@@ -20,6 +20,7 @@ This project is a migration of my earlier console-based application, [Expense-Tr
 | `amount DOUBLE`, duplicate `date` / `expense_date` columns | `DECIMAL(10,2)` amounts, single `expense_date` column |
 | Input validation with `Scanner` checks | Bean Validation (`@Valid`) on request DTOs |
 | `printStackTrace()` | Global exception handling with JSON error responses |
+| No tests, no API docs | JUnit 5 + Mockito unit tests, Swagger/OpenAPI documentation |
 
 ---
 
@@ -50,6 +51,8 @@ This project is a migration of my earlier console-based application, [Expense-Tr
 * DTO-based requests and responses (entities and password hashes are never exposed)
 * Request validation with clear error messages
 * Centralised exception handling with consistent JSON errors
+* Interactive API documentation with Swagger UI
+* Unit tests for the service layer, including cross-user isolation
 
 ---
 
@@ -61,6 +64,8 @@ This project is a migration of my earlier console-based application, [Expense-Tr
 * Spring Data JPA / Hibernate
 * MySQL
 * Bean Validation
+* springdoc-openapi (Swagger UI)
+* JUnit 5, Mockito, AssertJ
 * Maven
 * Eclipse IDE (Spring Tools)
 * Git & GitHub
@@ -108,7 +113,12 @@ src/main/java/com/sumant/expensetracker
 │   └── ResourceNotFound / DuplicateUsername / InvalidCredentials exceptions
 │
 └── config
-    └── PasswordConfig.java
+    ├── PasswordConfig.java
+    └── OpenApiConfig.java
+
+src/test/java/com/sumant/expensetracker
+└── service
+    └── ExpenseServiceTest.java
 ```
 
 ---
@@ -151,10 +161,14 @@ cd expense-tracker-springboot
 
 ```properties
 spring.datasource.password=YOUR_PASSWORD
-jwt.secret=REPLACE_WITH_A_LONG_RANDOM_STRING_OF_AT_LEAST_32_CHARACTERS
+app.jwt.secret=REPLACE_WITH_A_LONG_RANDOM_STRING_OF_AT_LEAST_32_CHARACTERS
 ```
 
-If your MySQL username is not `root`, change `spring.datasource.username` in `application.properties`. Tokens are valid for 24 hours by default (override with `jwt.expiration-ms`).
+If your MySQL username is not `root`, change `spring.datasource.username` in `application.properties`. Tokens are valid for 24 hours by default (override with `app.jwt.expiration-ms`).
+
+On a server, you can set environment variables instead of using the local file: `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `APP_JWT_SECRET` and `PORT`.
+
+> ⚠️ `application.properties` contains a development-only default JWT secret. Always set your own `APP_JWT_SECRET` before deploying.
 
 4. Run the application:
 
@@ -163,6 +177,21 @@ If your MySQL username is not `root`, change `spring.datasource.username` in `ap
 ```
 
 Or run `ExpenseTrackerApiApplication` from your IDE. The API starts on `http://localhost:8081`.
+
+---
+
+## 📖 API Documentation (Swagger)
+
+Interactive documentation is generated automatically from the controllers:
+
+* Swagger UI: `http://localhost:8081/swagger-ui.html`
+* OpenAPI JSON: `http://localhost:8081/v3/api-docs`
+
+To try the protected endpoints from the Swagger page:
+
+1. Call `POST /api/auth/register` or `POST /api/auth/login` and copy the `token` from the response.
+2. Click **Authorize**, paste the token (without the word `Bearer`) and confirm.
+3. Call any expense endpoint with **Try it out**.
 
 ---
 
@@ -256,21 +285,44 @@ Content-Type: application/json
 
 ---
 
+## 🧪 Testing
+
+The service layer is covered by JUnit 5 + Mockito unit tests (`ExpenseServiceTest`, 18 tests). They use mocked repositories, so they do not need a database.
+
+What is covered:
+
+* Add, list, read, update and delete for the owner of an expense
+* **Cross-user isolation:** reading, updating or deleting another user's expense returns a not-found error and changes nothing
+* Search validation and keyword trimming
+* Budget calculations (under budget, over budget, zero budget rejected)
+* Monthly report date range and invalid month handling
+* CSV export format, total row and quote escaping
+
+Run the tests:
+
+```bash
+./mvnw test
+```
+
+Note: the default `ExpenseTrackerApiApplicationTests` context-load test needs MySQL running.
+
+---
+
 ## 🔐 Security
 
 * Passwords are hashed with BCrypt before being stored.
 * Authentication is stateless: a JWT filter validates the token and sets the user for each request.
 * Every expense query is scoped by `user_id`, so users cannot read, edit or delete each other's data. Accessing another user's expense returns `404`.
 * Responses use DTOs, so password hashes are never returned.
-* The JWT secret and database password are kept in `application-local.properties`, which is not committed.
+* The database password and JWT secret are kept in `application-local.properties` (not committed) or in environment variables.
 
 ---
 
 ## 🗺 Roadmap
 
 - [x] Spring Security + JWT authentication
-- [ ] Unit tests with JUnit and Mockito
-- [ ] Swagger / OpenAPI documentation
+- [x] Unit tests with JUnit and Mockito
+- [x] Swagger / OpenAPI documentation
 - [ ] Pagination for expense listing
 - [ ] Docker support and cloud deployment
 - [ ] Flyway database migrations
